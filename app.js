@@ -95,34 +95,10 @@ function warmFonts() {
   document.fonts.load('900 20px "Zen Kaku Gothic New"', `${words}画面をタップして回すそのまま回してあと少し！回していますぜんぶ出ました準備中です`).catch(() => {});
 }
 
-// ---- 飾り：松と水引 ----
-// 松の葉のかたまり。扇のように針を広げ、明るい緑を重ねる
-function tuft(x, y, s) {
-  let dark = '';
-  let light = '';
-  for (let k = 0; k <= 18; k++) {
-    const a = Math.PI + (k * Math.PI) / 18;
-    const len = 26 * s * (0.8 + 0.2 * Math.sin(k * 1.7));
-    const x2 = (x + Math.cos(a) * len).toFixed(1);
-    const y2 = (y + Math.sin(a) * len * 0.62).toFixed(1);
-    dark += `M${x} ${y}L${x2} ${y2}`;
-    if (k % 2) light += `M${x} ${y - 1}L${(x + Math.cos(a) * len * 0.72).toFixed(1)} ${(y - 1 + Math.sin(a) * len * 0.45).toFixed(1)}`;
-  }
-  return `<ellipse cx="${x}" cy="${y + 1}" rx="${(24 * s).toFixed(1)}" ry="${(4 * s).toFixed(1)}" fill="#1b4226"/><path d="${dark}" stroke="#1f4a2a" stroke-width="2.4"/><path d="${light}" stroke="#4f8a4e" stroke-width="1.4"/>`;
-}
-
-function pineSvg() {
-  const branches = [
-    ['M-6 150 C 40 128, 80 96, 130 86 C 180 76, 230 64, 320 46', 12],
-    ['M118 90 C 140 70, 160 56, 186 46', 6],
-    ['M60 116 C 62 96, 66 80, 72 66', 6],
-    ['M212 68 C 224 62, 234 58, 242 56', 5],
-    ['M150 82 C 156 92, 160 100, 162 106', 4],
-  ];
-  const tufts = [[72, 62, 1.1], [128, 78, 1.25], [186, 42, 1.05], [242, 52, 1.2], [300, 36, 1], [32, 104, 0.9], [162, 106, 0.8]];
-  return `<svg viewBox="0 0 320 170"><g fill="none" stroke-linecap="round">${branches
-    .map(([d, w]) => `<path d="${d}" stroke="#3b2412" stroke-width="${w}"/><path d="${d}" stroke="#6a4424" stroke-width="${Math.max(1, w / 4)}" transform="translate(0 -${w / 4})"/>`)
-    .join('')}${tufts.map(([x, y, s]) => tuft(x, y, s)).join('')}</g><circle cx="262" cy="58" r="2.5" fill="#c8102e"/></svg>`;
+// ---- 飾り：鶴の丸・梅と水引 ----
+// 上の両すみの飾り: 金の「鶴の丸」と、赤い梅の花（素材は deco/。出典は README）
+function cornerHtml() {
+  return `<img class="tsuru" src="./deco/tsurunomaru.svg" alt=""><img class="ume u1" src="./deco/ume.svg" alt=""><img class="ume u2" src="./deco/ume.svg" alt="">`;
 }
 
 // 紅白と金の水引。横の線は画面の幅いっぱいに伸ばし、結び目は真ん中に置く
@@ -141,8 +117,8 @@ function mizuhikiSvg() {
 }
 
 function drawDecor() {
-  $('pine-l').innerHTML = pineSvg();
-  $('pine-r').innerHTML = pineSvg();
+  $('corner-l').innerHTML = cornerHtml();
+  $('corner-r').innerHTML = cornerHtml();
   $('mizuhiki').innerHTML = mizuhikiSvg();
 }
 

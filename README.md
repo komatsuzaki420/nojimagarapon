@@ -130,8 +130,8 @@ npm test
 | ファイル | 中身 |
 |---|---|
 | index.html | 画面の土台 |
-| style.css | 見た目（金箔・松・水引・赤いドラム・当選画面） |
-| app.js | 画面と操作（抽選・回り方と玉の落ち方・当選画面・設定画面・松と水引の絵） |
+| style.css | 見た目（金箔・鶴の丸と梅・水引・赤いドラム・当選画面） |
+| app.js | 画面と操作（抽選・回り方と玉の落ち方・当選画面・設定画面・すみの飾りと水引の絵） |
 | garapon3d.js | ガラポンの絵。立体として計算して描く（角度・出口・受け皿の位置もここ） |
 | fx.js | 効果音と紙吹雪（白金祭の garaponpon から写した） |
 | phrases.js | 当選画面で言葉の途中で折り返さないための区切り（garaponpon から写した） |
@@ -139,3 +139,13 @@ npm test
 | sw.js | ネットなしでも開けるようにするしくみ。ファイルを足したら SHELL に足し、公開し直すときは VERSION を上げる |
 | manifest.webmanifest・icon-*.png | ホーム画面のアイコン |
 | serve.mjs | 手元で動かすための小さなサーバー |
+| deco/ | 上の両すみの飾りの絵（鶴の丸・梅）。出典は下に |
+
+## 絵の素材の出典
+
+どちらも Openclipart の素材で、CC0（パブリックドメイン）です。だれでも自由に使え、変えて公開してもかまいません。
+
+| ファイル | 元の素材 | 変えたところ |
+|---|---|---|
+| deco/tsurunomaru.svg | 鶴の丸（Openclipart #352188） https://openclipart.org/detail/352188 | 黒い線を金色にした |
+| deco/ume.svg | 梅の花（Openclipart #214261） https://openclipart.org/detail/214261 | なし |

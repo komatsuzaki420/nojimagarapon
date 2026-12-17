@@ -19,10 +19,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 /* ---- 飾り：松と水引 ---- */
 .decor{position:fixed;inset:0;pointer-events:none;z-index:10;display:none}
 body.drawing .decor,body.winning .decor{display:block}
-.pine{position:absolute;top:calc(env(safe-area-inset-top,0px) - 4px);width:min(34vw,400px)}
-.pine svg{display:block;width:100%;height:auto;filter:drop-shadow(0 3px 2px rgba(60,30,0,.25))}
-.pine.l{left:-6px}
-.pine.r{right:-6px;transform:scaleX(-1)}
+/* 上の両すみ: 金の鶴の丸と梅。右は左を左右反転 */
+.corner{position:absolute;top:calc(env(safe-area-inset-top,0px) + 2.5vh);width:min(24vw,300px);aspect-ratio:1}
+.corner.l{left:3vw}
+.corner.r{right:3vw;transform:scaleX(-1)}
+.corner img{position:absolute;display:block;filter:drop-shadow(0 2px 2px rgba(60,30,0,.2))}
+.corner .tsuru{left:0;top:0;width:64%}
+.corner .ume.u1{left:68%;top:56%;width:24%}
+.corner .ume.u2{left:2%;top:80%;width:34%}
 .mizuhiki{position:absolute;left:0;right:0;bottom:env(safe-area-inset-bottom,0px);height:64px}
 .mizuhiki svg{position:absolute;inset:0;width:100%;height:100%}
 .mizuhiki .knot{left:50%;width:150px;margin-left:-75px}
