@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ガラポン">
+<meta name="theme-color" content="#e9c873">
+<title>抽選会</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<!-- フォントは Google Fonts から読む。一度ネットにつながった状態で表示すると、sw.js が保存してネットなしでも使える -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<!-- 飾り（松と水引）。app.js が中身を描く。触れる操作は下に通す -->
+<div class="decor" aria-hidden="true"><div class="pine l" id="pine-l"></div><div class="pine r" id="pine-r"></div><div class="mizuhiki" id="mizuhiki"></div></div>
+<main>
+<header><h1 id="title">抽選会</h1><button class="gear quiet" id="gear">設定</button></header>
+<div id="view"></div>
+</main>
+<div id="ov"><canvas class="win-confetti" id="confetti" aria-hidden="true"></canvas><div class="card win" id="card"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+<script nomodule>document.getElementById('view').textContent='この端末のブラウザには対応していません。新しい iPad の Safari で開いてください。'</script>
+</body></html>

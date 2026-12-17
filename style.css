@@ -1,0 +1,141 @@
+/* 見た目の方針：金箔の背景、上の左右に松、下に紅白の水引。文字は赤の明朝（Shippori Mincho B1）。
+   画面の作り（タップか指で回す・玉が出る・玉が大きく出てはじける・当選画面）は白金祭の garaponpon と同じ */
+:root{color-scheme:light;--red:#c8102e;--deep:#8e0b1f;--gold:#d4a63a;--gold2:#f3dc9c;--ink:#3a2412;--sub:#7a5a32;--wood:#4a2e16;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+html{background:#e9c873}
+/* 金箔：少しずつ色の違う四角を並べ、真ん中を明るくする */
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;color:var(--ink);font:700 16px/1.5 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;overflow-x:clip;position:relative;
+  background:radial-gradient(ellipse 70% 60% at 50% 45%,rgba(255,248,220,.55),rgba(255,248,220,0) 70%),linear-gradient(rgba(236,205,128,.4),rgba(236,205,128,.4)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='224' height='224'%3E%3Cg stroke='%23c9a24e' stroke-opacity='.35' stroke-width='1'%3E%3Crect x='0' y='0' width='56' height='56' fill='%23f0d58c'/%3E%3Crect x='56' y='0' width='56' height='56' fill='%23e9c873'/%3E%3Crect x='112' y='0' width='56' height='56' fill='%23f3dc9c'/%3E%3Crect x='168' y='0' width='56' height='56' fill='%23e6c26c'/%3E%3Crect x='0' y='56' width='56' height='56' fill='%23ebcb7c'/%3E%3Crect x='56' y='56' width='56' height='56' fill='%23f5e0a6'/%3E%3Crect x='112' y='56' width='56' height='56' fill='%23e8c672'/%3E%3Crect x='168' y='56' width='56' height='56' fill='%23f0d48a'/%3E%3Crect x='0' y='112' width='56' height='56' fill='%23f4de9f'/%3E%3Crect x='56' y='112' width='56' height='56' fill='%23e4bf66'/%3E%3Crect x='112' y='112' width='56' height='56' fill='%23efd284'/%3E%3Crect x='168' y='112' width='56' height='56' fill='%23f6e3ac'/%3E%3Crect x='0' y='168' width='56' height='56' fill='%23e7c46e'/%3E%3Crect x='56' y='168' width='56' height='56' fill='%23f1d790'/%3E%3Crect x='112' y='168' width='56' height='56' fill='%23f4dfa2'/%3E%3Crect x='168' y='168' width='56' height='56' fill='%23ebca7a'/%3E%3C/g%3E%3C/svg%3E") 0 0/224px 224px,#ecce80;
+  background-attachment:fixed;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button,input,select{touch-action:manipulation}
+main{flex:1;width:100%;max-width:1100px;margin:0 auto;padding:14px 16px 0;position:relative;z-index:1}
+.min{font-family:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;font-weight:800}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{margin:0;font:800 clamp(28px,4vw,40px)/1.2 "Shippori Mincho B1","Hiragino Mincho ProN",serif;color:var(--red)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+
+/* ---- 飾り：松と水引 ---- */
+.decor{position:fixed;inset:0;pointer-events:none;z-index:10;display:none}
+body.drawing .decor,body.winning .decor{display:block}
+.pine{position:absolute;top:calc(env(safe-area-inset-top,0px) - 4px);width:min(34vw,400px)}
+.pine svg{display:block;width:100%;height:auto;filter:drop-shadow(0 3px 2px rgba(60,30,0,.25))}
+.pine.l{left:-6px}
+.pine.r{right:-6px;transform:scaleX(-1)}
+.mizuhiki{position:absolute;left:0;right:0;bottom:env(safe-area-inset-bottom,0px);height:64px}
+.mizuhiki svg{position:absolute;inset:0;width:100%;height:100%}
+.mizuhiki .knot{left:50%;width:150px;margin-left:-75px}
+
+/* 設定ボタン。抽選画面では来場者が押さないよう薄くして、長押し（1秒）で開く */
+.gear{position:relative;overflow:hidden;flex:none;min-height:44px;border:2px solid var(--red);background:#fff8e6;color:var(--red);border-radius:999px;padding:0 18px;font:inherit;font-weight:900;cursor:pointer;-webkit-touch-callout:none}
+.gear.quiet{border-color:transparent;background:none;color:var(--sub);opacity:.4;font-size:13px;touch-action:none}
+.gear.pressing::before{content:"";position:absolute;inset:0;background:var(--red);opacity:.25;transform-origin:left;animation:press .8s linear forwards}
+@keyframes press{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+/* 抽選画面では上のタイトルを隠し（大きなタイトルを下に出す）、設定ボタンだけ右下に小さく置く（右上は松があるため） */
+body.drawing main{max-width:none;padding-bottom:72px;touch-action:none}
+body.drawing header{position:fixed;right:12px;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:11}
+body.drawing header h1{display:none}
+
+/* ---- 抽選画面 ---- */
+.draw-layout{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:calc(100dvh - 100px);text-align:center;cursor:pointer}
+.ttl-sub{margin:clamp(4px,2vh,24px) 0 0;color:var(--red);font-size:clamp(16px,2.2vw,24px);letter-spacing:.5em;text-indent:.5em}
+.ttl-main{margin:0 0 4px;color:var(--red);font-size:clamp(52px,8vw,96px);line-height:1.1;letter-spacing:.06em;text-shadow:0 2px 0 rgba(255,248,220,.8)}
+.drum-wrap{position:relative;width:min(70vw,calc((100vh - 290px) * .96),560px);width:min(70vw,calc((100dvh - 290px) * .96),560px);aspect-ratio:240/250}
+.drum-svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 8px 6px rgba(80,40,0,.3))}
+/* 回っているあいだの「ブンブン」線 */
+.drum-svg .whoosh{opacity:0;transition:opacity .2s}
+.drum-svg.spinning .whoosh,.turning .drum-svg .whoosh{opacity:.6}
+/* 出てくる玉。左下の出口から受け皿へ落ちる */
+#ball.out-ball{opacity:0;transform-box:fill-box;transform-origin:center;stroke:rgba(0,0,0,.25);stroke-width:1.5}
+#ball.out-ball.drop{animation:ball-drop .6s ease-in forwards}
+@keyframes ball-drop{0%{opacity:0;transform:scale(.3)}20%{opacity:1;transform:scale(1)}70%{transform:translate(-14px,26px)}84%{transform:translate(-16px,21px)}100%{opacity:1;transform:translate(-17px,26px)}}
+.draw-hint{margin:6px 0 0;min-height:1.6em;font-size:clamp(17px,2vw,22px);letter-spacing:.3em;text-indent:.3em;color:var(--ink)}
+.draw-hint.idle::before{content:"";display:inline-block;width:.6em;height:.6em;margin-right:.5em;border-radius:50%;background:var(--red);vertical-align:.1em;box-shadow:0 0 0 3px rgba(200,16,46,.2)}
+.off .drum-wrap{opacity:.5}
+
+/* 玉が真ん中に大きく出て、少し止まって、はじける（白金祭と同じ） */
+.bigball{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;background:radial-gradient(circle,rgba(255,250,225,.75),rgba(120,70,10,.55) 75%);transition:opacity .25s}
+.bigball.show{opacity:1}
+.bigball i{width:min(46vw,34vh);aspect-ratio:1;border-radius:50%;transform:scale(.1);
+  background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.95) 0 7%,rgba(255,255,255,0) 26%),radial-gradient(circle at 50% 55%,rgba(0,0,0,0) 55%,rgba(0,0,0,.28) 100%),var(--c,#e63b2e)}
+.bigball.show i{animation:bb-in .35s cubic-bezier(.2,1.6,.4,1) forwards,bb-glow .45s .35s ease-in-out infinite alternate}
+.bigball.burst i{animation:bb-burst .25s ease-out forwards}
+@keyframes bb-in{to{transform:scale(1)}}
+@keyframes bb-glow{from{transform:scale(1);box-shadow:0 0 30px 6px rgba(255,240,180,.6)}to{transform:scale(1.06);box-shadow:0 0 80px 28px rgba(255,240,180,.95)}}
+@keyframes bb-burst{from{transform:scale(1.06);opacity:1}to{transform:scale(2.3);opacity:0}}
+
+/* ---- 当選画面：おめでとうございます・玉・等級・景品名 ---- */
+#ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:12px 12px 76px;z-index:9;overflow:hidden;background:inherit}
+#ov.on{display:flex}
+#ov .win-confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.card.win{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:900px;max-height:100%;animation:win-pop .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes win-pop{from{transform:scale(.6);opacity:0}}
+.card.win .win-head{margin:0 0 clamp(8px,2vh,20px);color:var(--deep);font-size:clamp(16px,2.2vw,24px);letter-spacing:.6em;text-indent:.6em;animation:win-up .5s .1s both}
+.card.win .win-ball{width:min(24vw,22vh,200px);aspect-ratio:1;border-radius:50%;margin-bottom:clamp(14px,3vh,30px);
+  background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.9) 0 6%,rgba(255,255,255,0) 30%),radial-gradient(circle at 50% 55%,rgba(0,0,0,0) 50%,rgba(0,0,0,.3) 100%),var(--c,#e63b2e);
+  box-shadow:0 14px 0 -6px rgba(90,50,0,.25),0 18px 18px rgba(90,50,0,.25)}
+.card.win .win-rank{margin:0;max-width:100%;color:var(--red);font-size:clamp(80px,15vw,170px);line-height:1.05;letter-spacing:.04em;overflow-wrap:anywhere;word-break:normal;line-break:strict;text-wrap:balance;
+  text-shadow:0 3px 0 rgba(255,248,220,.9);animation:win-up .5s .25s both}
+.card.win.long .win-rank{font-size:clamp(48px,8vw,96px)}
+.card.win .win-name{margin:6px 0 0;max-width:100%;color:var(--ink);font-size:clamp(28px,4.4vw,52px);line-height:1.2;overflow-wrap:anywhere;word-break:normal;line-break:strict;text-wrap:balance;animation:win-up .5s .4s both}
+/* 文字は、改行してよい切れ目（.ph の間）だけで折り返す。入りきらないときだけ .loose で切れ目の中でも折り返す */
+.card.win .ph{white-space:nowrap}
+.card.win .loose .ph{white-space:normal}
+@keyframes win-up{from{transform:translateY(16px);opacity:0}}
+.card.win .go-btn{margin-top:clamp(14px,3vh,28px)}
+.go-btn{min-width:200px;min-height:52px;padding:0 32px;border:2px solid var(--red);border-radius:999px;background:#fff8e6;color:var(--red);font:800 20px/1 "Shippori Mincho B1","Hiragino Mincho ProN",serif;letter-spacing:.3em;text-indent:.3em;cursor:pointer;box-shadow:0 3px 0 rgba(142,11,31,.35);transition:opacity .3s}
+.go-btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(142,11,31,.35)}
+.go-btn:disabled{opacity:0}
+
+/* ---- 設定画面（スタッフ用。読みやすさを優先して白い台にする） ---- */
+.panel{background:rgba(255,251,240,.95);border:2px solid var(--gold);border-radius:16px;padding:12px 16px;box-shadow:0 4px 12px rgba(90,50,0,.15)}
+.btn{min-height:44px;border:2px solid var(--red);background:#fff;color:var(--red);border-radius:999px;padding:0 18px;font:inherit;font-weight:900;cursor:pointer;flex:none}
+.btn.gold{background:var(--red);color:#fff}
+.btn.arm{background:var(--ink);border-color:var(--ink);color:#fff}
+.acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.danger{margin-top:20px;padding-top:12px;border-top:1px dashed var(--gold)}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:#fff;border:2px solid #d9bf85;border-radius:10px;padding:6px 8px;min-height:44px;-webkit-user-select:text;user-select:text}
+input[type=number]{text-align:right}
+.edit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:12px 0 24px;align-items:start}
+.edit .wide{grid-column:1/-1}
+@media(max-width:760px){.edit{grid-template-columns:minmax(0,1fr)}}
+.edit h2,.edit summary{margin:0 0 6px;font:800 22px/1.3 "Shippori Mincho B1","Hiragino Mincho ProN",serif;color:var(--red)}
+.edit summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px}
+.edit summary::before{content:"▶";font-size:14px;transition:transform .2s}
+.edit details[open] summary::before{transform:rotate(90deg)}
+.edit summary::-webkit-details-marker{display:none}
+.note{color:var(--sub);font-size:14px;margin:0 0 10px}
+.nm small{display:block;color:var(--sub);font-size:13px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;border-bottom:1px solid #ead7a8;text-align:right;white-space:nowrap}
+th{color:var(--sub);font-size:13px}
+td:first-child,th:first-child{text-align:left}
+.cntt td{font-size:20px}
+.cntt td:first-child{font-size:17px}
+.cntt tfoot td{border:0;color:var(--sub)}
+.warn{display:block;width:max-content;font-style:normal;font-size:12px;background:var(--red);color:#fff;border-radius:6px;padding:0 6px;margin-left:30px}
+.line{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #ead7a8}
+.line:last-of-type{border:0}
+.line .nm{flex:1}
+.line input{width:84px;flex:none}
+.fixt input{width:72px}
+.fixt input[data-k=n]{width:150px;text-align:left}
+.fixt input[data-k=r]{width:96px;text-align:left}
+.fixt td{padding:4px}
+.ttls{display:flex;gap:12px;flex-wrap:wrap}
+.ttl{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;color:var(--sub);font-size:14px}
+.bl{width:26px;height:26px;border-radius:50%;flex:none;display:inline-block;vertical-align:middle;box-shadow:inset -4px -5px 0 rgba(0,0,0,.2),inset 3px 3px 0 rgba(255,255,255,.5),0 0 0 1px rgba(0,0,0,.25)}
+.bl.sm{width:22px;height:22px;margin-right:8px}
+.x{border:0;background:none;color:var(--red);font:inherit;font-size:16px;cursor:pointer;min-width:44px;min-height:44px}
+.x.arm{color:var(--ink);text-decoration:underline}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:min(90vw,640px);text-align:center;background:var(--ink);color:#fff;padding:10px 18px;border-radius:24px;font-weight:900;z-index:12;display:none;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+
+/* 動きを減らす設定のときは、回る・弾む動きを止める */
+@media(prefers-reduced-motion:reduce){
+  .bigball.show i{animation:none;transform:scale(1)}
+  .bigball.burst i{animation:none;opacity:0}
+  .card.win,.card.win .win-head,.card.win .win-rank,.card.win .win-name{animation:none}
+  #ball.out-ball.drop{animation-duration:.3s}
+}
