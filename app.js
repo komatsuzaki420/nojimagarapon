@@ -291,20 +291,20 @@ function setRot(r) {
 // ---- 本物のガラポンの動き ----
 // 1. 回し始めは重く、だんだん一定の速さになる（約1秒で1回転）
 // 2. 回している間、中で玉がカラカラ鳴る（setRot の音）
-// 3. 出口が左下（受け皿の真上）に来たところで、玉が1つ転がり出る
-// 4. 玉は出口から少し飛び出して落ち、受け皿で何回かはねて止まる
+// 3. 出口が左の側面（受け皿の真上）に来たところで、玉が1つ転がり出る
+// 4. 玉は穴から外へ押し出されて落ち、受け皿で何回かはねて止まる
 // 5. ドラムは玉が出たあと、勢いが落ちて少し回ってから止まる
-const MOTION = { omega: 0.36, accel: 260, stop: 700, fly: 430, bounces: [[13, 210], [5, 140], [1.5, 90]], big: 450, burst: 1000, win: 250 };
-const MOTION_REDUCED = { omega: 0.9, accel: 80, stop: 200, fly: 200, bounces: [[3, 80]], big: 200, burst: 400, win: 150 };
+const MOTION = { omega: 0.36, accel: 260, stop: 700, out: 140, fly: 460, bounces: [[13, 210], [5, 140], [1.5, 90]], big: 450, burst: 1000, win: 250 };
+const MOTION_REDUCED = { omega: 0.9, accel: 80, stop: 200, out: 60, fly: 200, bounces: [[3, 80]], big: 200, burst: 400, win: 150 };
 
 function spin({ dir = 1, w0 = 0, minTurn = 300 }, color, done) {
   cancelAnimationFrame(coastRaf);
   const M = reduced() ? MOTION_REDUCED : MOTION;
   const svg = document.querySelector('.drum-svg');
   svg?.classList.add('spinning');
-  // 玉が出る角度: 出口が左下に来る角度（360 の倍数）のうち、minTurn 以上先のもの
-  const from = drumRot;
-  let exit = dir > 0 ? Math.ceil((from + minTurn) / 360) * 360 : Math.floor((from - minTurn) / 360) * 360;
+  // 玉が出る角度: 出口が左の側面に来る角度（EXIT＋360 の倍数）のうち、minTurn 以上先のもの
+  const from = drumRot - G.EXIT;
+  const exit = G.EXIT + (dir > 0 ? Math.ceil((from + minTurn) / 360) * 360 : Math.floor((from - minTurn) / 360) * 360);
   let w = Math.min(M.omega, Math.abs(w0));
   let released = false;
   let prev = performance.now();
@@ -335,25 +335,30 @@ function dropBall(color, M, done) {
   const ball = $('ball');
   $('ballc')?.setAttribute('fill', color);
   $('bigball')?.style.setProperty('--c', color);
-  const s0 = G.outletBall(0); // 出口が左下に来たときの玉の位置
+  const hole = G.outletBall(G.EXIT, 0); // 出口の穴の中心
+  const s0 = G.outletBall(G.EXIT); // 穴から出きったところ
   const s1 = G.DISH_BALL;
-  const put = (p) => {
+  const put = (p, k = 1) => {
     const [x, y] = G.project(p);
-    ball?.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+    ball?.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k.toFixed(2)})`);
   };
   const t0 = performance.now();
-  const flyEnd = M.fly;
+  const flyEnd = M.out + M.fly;
   const bounceEnd = flyEnd + M.bounces.reduce((s, b) => s + b[1], 0);
   let landed = false;
   ball?.setAttribute('opacity', '1');
   const step = (tm) => {
     if (!ball?.isConnected || winShown) return;
     const t = tm - t0;
-    if (t < flyEnd) {
-      // 横へは一定の速さ、たてには重力で速くなりながら落ちる。出た直前は少しだけ外へ跳ねる
-      const u = t / flyEnd;
+    if (t < M.out) {
+      // 穴から外へ押し出される
+      const u = t / M.out;
+      put(hole.map((c, i) => c + (s0[i] - c) * u), 0.55 + 0.45 * u);
+    } else if (t < flyEnd) {
+      // 横へは一定の速さ、たてには重力で速くなりながら落ちる
+      const u = (t - M.out) / (flyEnd - M.out);
       const x = s0[0] + (s1[0] - s0[0]) * u;
-      const y = s0[1] + (s1[1] - s0[1]) * u * u - 10 * u * (1 - u);
+      const y = s0[1] + (s1[1] - s0[1]) * u * u;
       put([x, y, s0[2] + (s1[2] - s0[2]) * u]);
     } else if (t < bounceEnd) {
       if (!landed) {
@@ -482,7 +487,8 @@ function crank() {
     const tap = moved < 12;
     reset();
     // 指をほとんど動かさずに離したら「タップ」として、止まった状態から回し始める
-    if (tap) startDraw({ dir: 1, w0: 0, minTurn: 300 });
+    // 取っ手は手前に回す向き（左の側面が上から下へ動く向き）。出口が上から降りてきて、左で玉が出る
+    if (tap) startDraw({ dir: -1, w0: 0, minTurn: 300 });
   };
   area.onpointercancel = (e) => {
     if (e.pointerId === pid) reset();

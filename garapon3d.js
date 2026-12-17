@@ -15,7 +15,9 @@ const LEG_T = 10;
 export const YAW = 35;
 export const PITCH = 14;
 export const VIEWBOX = [-235, -140, 470, 362];
-// 受け皿の中心（X, Z）。出口が左下を向いたとき（ドラムの角度が 0）に玉が落ちる真下
+// 玉が出るときのドラムの角度。出口が左の側面（見えている面）に来たところ
+export const EXIT = 45;
+// 受け皿の中心（X, Z）。玉が出る出口の真下
 export const DISH = [-104, 0];
 export const BALL_R = 8; // 出てくる玉の大きさ（出口の穴を通れる大きさ）
 const OUTLET = 2; // 出口がある側面の番号
@@ -209,10 +211,10 @@ const VIEW = makeView(YAW, PITCH);
 // 3D の点 → SVG の点
 export const project = (pt) => VIEW.p(pt).slice(0, 2);
 
-// ドラムが角度 a のとき、出口から出てくる玉の中心（3D）
-export function outletBall(a) {
+// ドラムが角度 a のとき、出口の穴の中心から外へ lift だけ出た玉の中心（3D）
+export function outletBall(a, lift = BALL_R + 1) {
   const m = rad(45 * OUTLET + 45 + a);
-  const r = R * Math.cos(rad(22.5)) + BALL_R + 1;
+  const r = R * Math.cos(rad(22.5)) + lift;
   return [r * Math.cos(m), r * Math.sin(m), 0];
 }
 // 受け皿で止まった玉の中心（3D）
