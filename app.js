@@ -463,8 +463,8 @@ function crank() {
     const tap = moved < 12;
     reset();
     // 指をほとんど動かさずに離したら「タップ」として、止まった状態から回し始める
-    // 取っ手は手前に回す向き（左の側面が上から下へ動く向き）。出口が上から降りてきて、左で玉が出る
-    if (tap) startDraw({ dir: -1, w0: 0, minTurn: 300 });
+    // 取っ手のある手前から見て右回り（時計回り）。出口が左の側面に来たところで玉が出る
+    if (tap) startDraw({ dir: 1, w0: 0, minTurn: 300 });
   };
   area.onpointercancel = (e) => {
     if (e.pointerId === pid) reset();

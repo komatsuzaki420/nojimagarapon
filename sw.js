@@ -1,6 +1,6 @@
 // ネットなしでも開けるようにする（Service Worker）。
 // ファイルを足したら SHELL にも足し、中身を変えて公開したら VERSION を上げる。
-const VERSION = 'v7';
+const VERSION = 'v8';
 const CACHE = `nojima-${VERSION}`;
 const FONT_CACHE = 'nojima-fonts';
 const SHELL = ['./', './index.html', './style.css', './app.js', './logic.js', './fx.js', './phrases.js', './garapon3d.js', './deco/tsurunomaru.svg', './deco/ume.svg', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
