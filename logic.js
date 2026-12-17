@@ -11,8 +11,11 @@
 export const BALLS = { 金: '#f2c230', 銀: '#d4d8de', 赤: '#e3262f', 青: '#2f6fe0', 緑: '#25a55f', 黄: '#ffe14d', 紫: '#9b4dd6', 桃: '#ff8fb8', 橙: '#ff8a1f', 白: '#ffffff' };
 export const BALL_NAMES = Object.keys(BALLS);
 export const MAX_ITEMS = 10;
-export const TITLE = '抽選会';
-export const SUB = '歳末大感謝祭';
+export const TITLE = '歳末大感謝祭';
+export const SUB = 'ノジマ 東急百貨店日吉店';
+// 前の版の決まった文字（設定で変えていなければ、新しい文字に入れかえる）
+const OLD_TITLE = '抽選会';
+const OLD_SUB = '歳末大感謝祭';
 
 // 最初に入っている景品（あとで設定画面で直す）。[等級, 景品名, 玉の色, 全部の数]
 const DEFAULTS = [
@@ -73,9 +76,10 @@ export function normalize(raw) {
       });
     });
   const pid = raw.pending && raw.pending.id;
+  const oldDefault = raw.title === OLD_TITLE && raw.sub === OLD_SUB;
   return {
-    title: typeof raw.title === 'string' && raw.title.trim() ? raw.title.trim() : TITLE,
-    sub: typeof raw.sub === 'string' ? raw.sub.trim() : SUB,
+    title: oldDefault ? TITLE : typeof raw.title === 'string' && raw.title.trim() ? raw.title.trim() : TITLE,
+    sub: oldDefault ? SUB : typeof raw.sub === 'string' ? raw.sub.trim() : SUB,
     items,
     pending: items.some((it) => it.id === pid) ? { id: pid } : null,
   };

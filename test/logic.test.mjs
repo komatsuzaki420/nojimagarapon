@@ -121,3 +121,13 @@ test('最初の状態にする: 全部を在庫に戻す', () => {
   assert.equal(t.items[1].drum + t.items[1].won + t.items[1].other, 0);
   assert.equal(t.pending, null);
 });
+
+test('前の版の決まったタイトルは、新しいタイトルに入れかわる', () => {
+  const old = L.normalize({ title: '抽選会', sub: '歳末大感謝祭', items: [] });
+  assert.equal(old.title, L.TITLE);
+  assert.equal(old.sub, L.SUB);
+  // 自分で変えたタイトルはそのまま
+  const mine = L.normalize({ title: '抽選会', sub: '年末セール', items: [] });
+  assert.equal(mine.title, '抽選会');
+  assert.equal(mine.sub, '年末セール');
+});

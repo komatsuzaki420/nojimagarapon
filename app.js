@@ -211,7 +211,7 @@ function drawView() {
   const can = L.drumTotal(S) > 0;
   const msg = can ? HINT_IDLE : L.stockTotal(S) ? '準備中です' : 'ぜんぶ出ました';
   $('view').innerHTML = `<div class="draw-layout${can ? '' : ' off'}" id="stage">
-      ${S.sub ? `<p class="ttl-sub min">${esc(S.sub)}</p>` : ''}<h2 class="ttl-main min">${esc(S.title)}</h2>
+      ${S.sub ? `<p class="ttl-sub">${esc(S.sub)}</p>` : ''}<h2 class="ttl-main min">${esc(S.title)}</h2>
       <div class="drum-wrap">${drumSvg()}</div>
       <p class="draw-hint${can ? ' idle' : ''}" id="hint">${msg}</p>
     </div>
