@@ -39,10 +39,13 @@ let coastRaf = 0;
 let stopConfetti = null;
 let wakeLock = null;
 
-// ドラムの中心（SVG の座標）。指で回すときの角度もここから測る
-const CX = 132;
-const CY = 100;
-const R = 70;
+// ドラムの手前の面の中心（SVG の座標）。指で回すときの角度もここから測る
+const CX = 150;
+const CY = 98;
+const R = 68;
+// ドラムの奥行き（手前の面から奥の面へのずれ）。左上の奥に伸びて見える
+const DX = -38;
+const DY = -12;
 
 // ---- 保存 ----
 function load() {
@@ -219,39 +222,67 @@ function closeEdit() {
 }
 
 // ---- 抽選画面 ----
-const octagon = (r) =>
+// ドラムの頂点。a はドラムの角度（度）
+const octPts = (a, dx = 0, dy = 0, r = R) =>
   Array.from({ length: 8 }, (_, k) => {
-    const a = ((22.5 + 45 * k) * Math.PI) / 180;
-    return `${(CX + r * Math.cos(a)).toFixed(1)},${(CY + r * Math.sin(a)).toFixed(1)}`;
-  }).join(' ');
+    const t = ((22.5 + 45 * k + a) * Math.PI) / 180;
+    return [CX + dx + r * Math.cos(t), CY + dy + r * Math.sin(t)];
+  });
+const pts = (p) => p.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+
+// 側面の色。上を向いた面ほど明るくする
+function sideColor(ny) {
+  const k = Math.max(0, Math.min(1, (1 - ny) / 2));
+  const mix = (a, b) => Math.round(a + (b - a) * k);
+  return `rgb(${mix(110, 196)},${mix(8, 22)},${mix(24, 44)})`;
+}
+
+// 八角形のドラム（奥の面・見えている側面・手前の面）。角度 a に合わせて描き直す
+function drumBody(a) {
+  const front = octPts(a);
+  const back = octPts(a, DX, DY);
+  let sides = '';
+  for (let k = 0; k < 8; k++) {
+    const m = ((45 + 45 * k + a) * Math.PI) / 180;
+    const nx = Math.cos(m);
+    const ny = Math.sin(m);
+    // 奥行きの向きを向いた側面だけが見える
+    if (nx * DX + ny * DY <= 0) continue;
+    const j = (k + 1) % 8;
+    sides += `<polygon points="${pts([front[k], front[j], back[j], back[k]])}" fill="${sideColor(ny)}" stroke="#e2b54e" stroke-width="1.5" stroke-linejoin="round"/>`;
+  }
+  return `<polygon points="${pts(back)}" fill="#6e0818"/>${sides}
+    <polygon points="${pts(front)}" fill="url(#rg)" stroke="url(#gg)" stroke-width="5" stroke-linejoin="round"/>
+    <polygon points="${pts(octPts(a, 0, 0, R - 10))}" fill="none" stroke="#f3d58a" stroke-width="1.2" stroke-linejoin="round"/>
+    <circle cx="${CX}" cy="${CY}" r="22" fill="none" stroke="#f3d58a" stroke-width="1.2"/>`;
+}
 
 function drumSvg() {
   const rot = `rotate(${drumRot.toFixed(1)} ${CX} ${CY})`;
-  const ax = CX + 62;
-  const ay = CY + 52;
   return `<svg class="drum-svg" viewBox="0 0 240 250" aria-hidden="true">
     <defs>
       <linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".45" stop-color="#e2b54e"/><stop offset=".7" stop-color="#b8862a"/><stop offset="1" stop-color="#e8c25e"/></linearGradient>
       <radialGradient id="rg" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#e3283f"/><stop offset="1" stop-color="#a80b22"/></radialGradient>
+      <linearGradient id="brass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9a7424"/><stop offset=".5" stop-color="#e2b54e"/><stop offset="1" stop-color="#b8862a"/></linearGradient>
     </defs>
     <g class="whoosh" fill="none" stroke="#8a6a3a" stroke-width="1.6" stroke-linecap="round">
-      <path d="M62 56 A 84 84 0 0 1 128 12"/><path d="M48 74 A 98 98 0 0 1 112 6"/><path d="M196 34 A 80 80 0 0 1 216 76"/></g>
-    <path d="M112 150 L90 226 M154 150 L176 226" stroke="#4a2e16" stroke-width="8" stroke-linecap="round"/>
-    <rect x="66" y="222" width="134" height="9" rx="3" fill="#3b2412"/>
-    <ellipse cx="44" cy="211" rx="18" ry="3" fill="#9a7424"/>
-    <ellipse cx="44" cy="205" rx="30" ry="6" fill="url(#gg)" stroke="#9a7424" stroke-width="1.2"/>
-    <ellipse cx="62" cy="174" rx="10" ry="5" fill="#2a1608"/>
-    <g id="dr" transform="${rot}">
-      <polygon points="${octagon(R)}" fill="#7d0a1c" transform="translate(5 5)"/>
-      <polygon points="${octagon(R)}" fill="url(#rg)" stroke="url(#gg)" stroke-width="6" stroke-linejoin="round"/>
-      <polygon points="${octagon(R - 10)}" fill="none" stroke="#f3d58a" stroke-width="1.2" stroke-linejoin="round"/>
-      <circle cx="${CX}" cy="${CY}" r="22" fill="none" stroke="#f3d58a" stroke-width="1.2"/>
-      <line x1="${CX}" y1="${CY}" x2="${ax}" y2="${ay}" stroke="#3b2412" stroke-width="6" stroke-linecap="round"/>
-      <rect x="${ax - 6}" y="${ay - 13}" width="12" height="26" rx="5" fill="#2a1608" transform="rotate(-40 ${ax} ${ay})"/>
-      <circle cx="${CX}" cy="${CY}" r="11" fill="url(#gg)" stroke="#9a7424" stroke-width="1"/>
-      <circle cx="${CX}" cy="${CY}" r="4.5" fill="#c8102e"/>
+      <path d="M70 40 A 90 90 0 0 1 150 8"/><path d="M56 60 A 104 104 0 0 1 128 2"/><path d="M214 52 A 80 80 0 0 1 228 110"/></g>
+    <polygon points="14,212 198,198 232,214 48,232" fill="#5a3a1e"/>
+    <polygon points="48,232 232,214 232,223 48,241" fill="#3b2412"/>
+    <polygon points="14,212 48,232 48,241 14,221" fill="#4a2e16"/>
+    <g id="drum3d">${drumBody(drumRot)}</g>
+    <ellipse cx="84" cy="142" rx="9" ry="7" fill="#2a1608" stroke="url(#gg)" stroke-width="2.5"/>
+    <ellipse cx="60" cy="206" rx="34" ry="9" fill="url(#gg)" stroke="#9a7424" stroke-width="1.2"/>
+    <ellipse cx="60" cy="205" rx="27" ry="6" fill="#d9ad48"/>
+    <path fill-rule="evenodd" fill="url(#brass)" stroke="#8a6420" stroke-width="1" d="M141 90 L159 90 L192 208 L116 210 Z M150 120 L172 198 L132 199 Z"/>
+    <polygon points="159,90 165,93 198,206 192,208" fill="#8a6420"/>
+    <g id="crank" transform="${rot}">
+      <line x1="${CX}" y1="${CY}" x2="${CX + 58}" y2="${CY}" stroke="#8a6420" stroke-width="6" stroke-linecap="round"/>
+      <rect x="${CX + 46}" y="${CY - 4}" width="24" height="8" rx="4" fill="#2a1608" transform="rotate(90 ${CX + 58} ${CY})"/>
     </g>
-    <circle id="ball" class="out-ball" cx="62" cy="172" r="9"/>
+    <circle cx="${CX}" cy="${CY}" r="9" fill="url(#gg)" stroke="#8a6420" stroke-width="1.5"/>
+    <circle cx="${CX}" cy="${CY}" r="3.5" fill="#8a6420"/>
+    <circle id="ball" class="out-ball" cx="84" cy="142" r="9"/>
   </svg>`;
 }
 
@@ -319,7 +350,9 @@ function startDraw(v) {
 function setRot(r) {
   if (Math.floor(r / 30) !== Math.floor(drumRot / 30)) fx.tick();
   drumRot = r;
-  $('dr')?.setAttribute('transform', `rotate(${r.toFixed(1)} ${CX} ${CY})`);
+  const body = $('drum3d');
+  if (body) body.innerHTML = drumBody(r);
+  $('crank')?.setAttribute('transform', `rotate(${r.toFixed(1)} ${CX} ${CY})`);
 }
 
 // 指を離したあとのように、v（度/ms）の勢いから減速して止まる。速く回した人ほど長く回る
