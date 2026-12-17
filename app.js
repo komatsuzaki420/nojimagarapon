@@ -561,12 +561,13 @@ function countsHtml() {
     <p class="note">全部 ＝ ガラポンの中 ＋ 在庫 ＋ 当選 ＋ ほかに使った。合わない景品には「ずれ」が出ます。</p></section>`;
 }
 
+// 入れる数のらんには、はじめから在庫の数を全部書いておく（2日目以降も、そのときの在庫の数）
 function putHtml() {
   const rows = S.items
-    .map((it) => `<label class="line"><span class="bl sm" style="background:${col(it)}"></span><span class="nm">${nameHtml(it)}<small>在庫 ${it.stock}・ガラポンの中 ${it.drum}</small></span><input type="number" min="0" max="${it.stock}" inputmode="numeric" placeholder="0" data-put="${esc(it.id)}" aria-label="${esc(L.label(it))}を入れる数"></label>`)
+    .map((it) => `<label class="line"><span class="bl sm" style="background:${col(it)}"></span><span class="nm">${nameHtml(it)}<small>在庫 ${it.stock}・ガラポンの中 ${it.drum}</small></span><input type="number" min="0" max="${it.stock}" inputmode="numeric" placeholder="0" value="${it.stock || ''}" data-put="${esc(it.id)}" aria-label="${esc(L.label(it))}を入れる数"></label>`)
     .join('');
   return `<section class="panel"><h2>今日ガラポンに入れる</h2>
-    <p class="note">在庫から入れる数を書いて「ガラポンに入れる」を押します。前の日の残りは、ガラポンの中に入ったままです。</p>
+    <p class="note">はじめから、いまの在庫の数が全部書いてあります。今日入れない分があれば数を減らしてから「ガラポンに入れる」を押します。前の日の残りは、ガラポンの中に入ったままです。</p>
     ${rows}<div class="acts"><button class="btn gold" data-act="put">ガラポンに入れる</button></div></section>`;
 }
 
