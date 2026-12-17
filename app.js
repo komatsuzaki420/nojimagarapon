@@ -4,6 +4,7 @@
 import * as L from './logic.js';
 import * as fx from './fx.js';
 import { phrases } from './phrases.js';
+import * as G from './garapon3d.js';
 
 const KEY = 'nojima-garapon-v2';
 const $ = (id) => document.getElementById(id);
@@ -27,10 +28,6 @@ let draft = null; // 「景品の登録・数を直す」で書きかけの値�
 let dirty = false;
 let fixOpen = false;
 
-// 抽選の演出（白金祭と同じ時間の流れ）。ms はボタンを押してからの時間
-const TIMELINE = { coast: 1800, drop: 1000, land: 1420, big: 1800, burst: 2800, win: 3050 };
-const TIMELINE_REDUCED = { coast: 500, drop: 200, land: 620, big: 700, burst: 1100, win: 1250 };
-const timeline = () => (reduced() ? TIMELINE_REDUCED : TIMELINE);
 // 当選画面を閉じてから少しのあいだは、抽選を受け付けない（「とじる」の2回押しで次が始まらないように）
 const AFTER_CLOSE_MS = 1000;
 let noDrawUntil = 0;
@@ -38,15 +35,6 @@ let drumRot = 0; // ドラムの角度。描き直しても同じ向きから続
 let coastRaf = 0;
 let stopConfetti = null;
 let wakeLock = null;
-
-// ドラムの絵（見本のフリー素材の絵と同じ配置。SVG の座標）
-// 手前の面の中心＝取っ手の軸。指で回すときの角度もここから測る
-const CX = 248;
-const CY = 142;
-const R = 110; // 手前の面の大きさ
-const SX = 0.84; // 斜めから見ているので、横を縮める
-const DX = -47; // 奥行き（奥の面は左にずれて見える）
-const VB = [24, 4, 330, 340]; // 絵の見える範囲（x, y, 幅, 高さ）
 
 // ---- 保存 ----
 function load() {
@@ -223,84 +211,13 @@ function closeEdit() {
 }
 
 // ---- 抽選画面 ----
-// ドラムの頂点。a はドラムの角度（度）。斜めから見ているので、横を SX 倍に縮める
-const octPts = (a, dx = 0, r = R) =>
-  Array.from({ length: 8 }, (_, k) => {
-    const t = ((22.5 + 45 * k + a) * Math.PI) / 180;
-    return [CX + dx + r * SX * Math.cos(t), CY + r * Math.sin(t)];
-  });
-const pts = (p) => p.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-
-// 側面の色。左上から光が当たっているように、左上を向いた面ほど明るくする
-function sideColor(nx, ny) {
-  const k = Math.max(0, Math.min(1, (-nx * 0.35 - ny * 0.9 + 1) / 2));
-  const mix = (a, b) => Math.round(a + (b - a) * k);
-  return `rgb(${mix(112, 214)},${mix(8, 34)},${mix(24, 52)})`;
-}
-
-// 八角形のドラム（奥の面・見えている側面・手前の面と木目）。角度 a に合わせて描き直す
-function drumBody(a) {
-  const front = octPts(a);
-  const back = octPts(a, DX);
-  let sides = '';
-  for (let k = 0; k < 8; k++) {
-    const m = ((45 + 45 * k + a) * Math.PI) / 180;
-    const nx = Math.cos(m);
-    const ny = Math.sin(m);
-    // 奥行きの向き（左）を向いた側面だけが見える
-    if (nx >= 0) continue;
-    const j = (k + 1) % 8;
-    sides += `<polygon points="${pts([front[k], front[j], back[j], back[k]])}" fill="${sideColor(nx, ny)}" stroke="#e8b04e" stroke-width="2" stroke-linejoin="round"/>`;
-  }
-  return `<polygon points="${pts(back)}" fill="#6e0818" stroke="#e8b04e" stroke-width="2" stroke-linejoin="round"/>${sides}
-    <polygon points="${pts(front)}" fill="url(#rg)"/>
-    <g clip-path="url(#faceclip)" opacity=".16" stroke="#fff" stroke-width="1.2" fill="none">${grain(a)}</g>
-    <polygon points="${pts(front)}" fill="none" stroke="#e8b04e" stroke-width="3" stroke-linejoin="round"/>
-    <clipPath id="faceclip"><polygon points="${pts(front)}"/></clipPath>`;
-}
-
-// 手前の面の木目（ゆるく波打つ縦の線）。ドラムと一緒に回る
-function grain(a) {
-  let d = '';
-  for (let i = -5; i <= 5; i++) {
-    const x = i * 19;
-    d += `M${x} -120 C ${x + 6} -40, ${x - 6} 40, ${x + 3} 120 `;
-  }
-  return `<path d="${d}" transform="translate(${CX} ${CY}) scale(${SX} 1) rotate(${a.toFixed(1)})"/>`;
-}
-
 function drumSvg() {
-  const rot = `rotate(${drumRot.toFixed(1)} ${CX} ${CY})`;
-  return `<svg class="drum-svg" viewBox="${VB.join(' ')}" aria-hidden="true">
-    <defs>
-      <linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".45" stop-color="#e2b54e"/><stop offset=".7" stop-color="#b8862a"/><stop offset="1" stop-color="#e8c25e"/></linearGradient>
-      <radialGradient id="rg" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#e8303f"/><stop offset="1" stop-color="#b00c25"/></radialGradient>
-      <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0d27a"/><stop offset=".6" stop-color="#d4a63a"/><stop offset="1" stop-color="#b8862a"/></linearGradient>
-      <linearGradient id="rod" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset="1" stop-color="#c99a3a"/></linearGradient>
-      <radialGradient id="dish" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#f6df9a"/><stop offset="1" stop-color="#e0b44c"/></radialGradient>
-    </defs>
-    <g class="whoosh" fill="none" stroke="#8a6a3a" stroke-width="2" stroke-linecap="round">
-      <path d="M121 96 A 135 135 0 0 1 170 31"/><path d="M104 82 A 152 152 0 0 1 166 12"/><path d="M352 70 A 135 135 0 0 1 380 150"/></g>
-    <polygon points="30,300 300,262 342,282 76,322" fill="#a5642f"/>
-    <polygon points="76,322 342,282 342,297 76,337" fill="#6e3a1a"/>
-    <polygon points="30,300 76,322 76,337 30,315" fill="#84461f"/>
-    <path d="M44 303 L296 268 M60 311 L320 275" stroke="#8a4e24" stroke-width="1.2" opacity=".8"/>
-    <g id="drum3d">${drumBody(drumRot)}</g>
-    <ellipse cx="156" cy="219" rx="11" ry="12" fill="url(#gg)" stroke="#8a6420" stroke-width="1.2"/>
-    <ellipse cx="153" cy="219" rx="6.5" ry="8" fill="#2a1608"/>
-    <ellipse cx="128" cy="292" rx="52" ry="15" fill="#b8862a"/>
-    <ellipse cx="128" cy="289" rx="52" ry="15" fill="url(#dish)" stroke="#9a7424" stroke-width="1.5"/>
-    <ellipse cx="128" cy="290" rx="42" ry="10" fill="#e8c25e" stroke="#c99a3a" stroke-width="1"/>
-    <polygon points="258,${CY - 6} 266,${CY - 2} 307,288 300,292" fill="#9a7424" stroke="#8a6420" stroke-width="1" stroke-linejoin="round"/>
-    <path fill="url(#brass)" stroke="#8a6420" stroke-width="1.5" stroke-linejoin="round" d="M238 ${CY - 6} L258 ${CY - 6} L300 292 L276 295 Q 262 256 246 297 L206 301 Z"/>
-    <g id="crank" transform="${rot}">
-      <line x1="${CX}" y1="${CY}" x2="${CX - 60}" y2="${CY + 50}" stroke="#7a5a1a" stroke-width="10" stroke-linecap="round"/>
-      <line x1="${CX}" y1="${CY}" x2="${CX - 60}" y2="${CY + 50}" stroke="url(#rod)" stroke-width="7" stroke-linecap="round"/>
-      <g transform="translate(${CX - 60} ${CY + 50}) rotate(${(-drumRot).toFixed(1)})" class="grip"><ellipse cx="2" cy="6" rx="20" ry="8" fill="#2a1608"/><ellipse cx="-3" cy="3" rx="10" ry="3" fill="#6a4424"/></g>
-    </g>
-    <circle cx="${CX}" cy="${CY}" r="11" fill="url(#brass)" stroke="#7a5a1a" stroke-width="2"/>
-    <circle cx="${CX}" cy="${CY}" r="4" fill="#7a5a1a"/>
-    <circle id="ball" class="out-ball" cx="154" cy="220" r="11"/>
+  return `<svg class="drum-svg" viewBox="${G.VIEWBOX.join(' ')}" aria-hidden="true">
+    <defs><radialGradient id="ballshine" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient></defs>
+    <g class="whoosh" fill="none" stroke="#8a6a3a" stroke-width="2.5" stroke-linecap="round">
+      <path d="M-150 -50 A 160 160 0 0 1 -70 -128"/><path d="M-170 -70 A 180 180 0 0 1 -90 -134"/><path d="M168 -60 A 160 160 0 0 1 182 40"/></g>
+    <g id="drum3d">${G.garaponSvg({ a: drumRot })}</g>
+    <g id="ball" opacity="0"><circle r="${G.BALL_R}" id="ballc"/><circle r="${G.BALL_R}" fill="url(#ballshine)"/></g>
   </svg>`;
 }
 
@@ -339,8 +256,8 @@ async function keepAwake() {
   }
 }
 
-// 抽選する。v は回り始めの勢い（度/ms）
-function startDraw(v) {
+// 抽選する。how は回り方 { dir: 向き(1 か -1), w0: 回り始めの速さ(度/ms), minTurn: 玉が出るまでに最低回す角度 }
+function startDraw(how) {
   if (busy || mode !== 'draw' || Date.now() < noDrawUntil) return;
   const n = L.drumTotal(S);
   if (!n) return;
@@ -356,48 +273,114 @@ function startDraw(v) {
   try {
     $('stage').classList.add('busy');
     setHint('回しています');
-    spinDown(v);
-    animateDrum(col(it));
+    spin(how, col(it), () => showWin(it.id));
   } catch {
     // 演出だけの失敗。当選は保存してあるので、そのまま当選画面を出す
+    showWin(it.id);
   }
-  setTimeout(() => showWin(it.id), timeline().win);
 }
 
-// ドラムを角度 r に向ける。30° 進むごとに「カチッ」と鳴らす
+// ドラムを角度 r に向けて描き直す。30° 進むごとに「カチッ」と鳴らす（中の玉が転がる音）
 function setRot(r) {
   if (Math.floor(r / 30) !== Math.floor(drumRot / 30)) fx.tick();
   drumRot = r;
   const body = $('drum3d');
-  if (body) body.innerHTML = drumBody(r);
-  $('crank')?.setAttribute('transform', `rotate(${r.toFixed(1)} ${CX} ${CY})`);
-  // 握りは回っても横向きのまま（手前に突き出して見えるように）
-  document.querySelector('.grip')?.setAttribute('transform', `translate(${CX - 60} ${CY + 50}) rotate(${(-r).toFixed(1)})`);
+  if (body) body.innerHTML = G.garaponSvg({ a: r });
 }
 
-// 指を離したあとのように、v（度/ms）の勢いから減速して止まる。速く回した人ほど長く回る
-function spinDown(v) {
+// ---- 本物のガラポンの動き ----
+// 1. 回し始めは重く、だんだん一定の速さになる（約1秒で1回転）
+// 2. 回している間、中で玉がカラカラ鳴る（setRot の音）
+// 3. 出口が左下（受け皿の真上）に来たところで、玉が1つ転がり出る
+// 4. 玉は出口から少し飛び出して落ち、受け皿で何回かはねて止まる
+// 5. ドラムは玉が出たあと、勢いが落ちて少し回ってから止まる
+const MOTION = { omega: 0.36, accel: 260, stop: 700, fly: 430, bounces: [[13, 210], [5, 140], [1.5, 90]], big: 450, burst: 1000, win: 250 };
+const MOTION_REDUCED = { omega: 0.9, accel: 80, stop: 200, fly: 200, bounces: [[3, 80]], big: 200, burst: 400, win: 150 };
+
+function spin({ dir = 1, w0 = 0, minTurn = 300 }, color, done) {
   cancelAnimationFrame(coastRaf);
-  const ms = timeline().coast;
-  const speed = Math.min(1.6, Math.max(0.6, Math.abs(v)));
-  const dist = ((v < 0 ? -1 : 1) * speed * ms) / 3;
-  const from = drumRot;
-  const start = performance.now();
+  const M = reduced() ? MOTION_REDUCED : MOTION;
   const svg = document.querySelector('.drum-svg');
   svg?.classList.add('spinning');
+  // 玉が出る角度: 出口が左下に来る角度（360 の倍数）のうち、minTurn 以上先のもの
+  const from = drumRot;
+  let exit = dir > 0 ? Math.ceil((from + minTurn) / 360) * 360 : Math.floor((from - minTurn) / 360) * 360;
+  let w = Math.min(M.omega, Math.abs(w0));
+  let released = false;
+  let prev = performance.now();
   const step = (tm) => {
-    if (!svg?.isConnected) return;
-    const t = Math.min(1, Math.max(0, (tm - start) / ms));
-    setRot(from + dist * (1 - (1 - t) ** 3));
-    if (t < 1) coastRaf = requestAnimationFrame(step);
-    else svg.classList.remove('spinning');
+    if (!svg?.isConnected || winShown) return;
+    const dt = Math.min(50, tm - prev);
+    prev = tm;
+    if (!released) {
+      w += (M.omega - w) * Math.min(1, dt / M.accel);
+      let next = drumRot + dir * w * dt;
+      if (dir * (next - exit) >= 0) {
+        released = true;
+        dropBall(color, M, done);
+      }
+      setRot(next);
+    } else {
+      w = Math.max(0, w - (M.omega * dt) / M.stop);
+      setRot(drumRot + dir * w * dt);
+      if (w === 0) return svg.classList.remove('spinning');
+    }
+    coastRaf = requestAnimationFrame(step);
   };
   coastRaf = requestAnimationFrame(step);
 }
 
-// 玉が出て、真ん中に大きく出て、はじけるまで（白金祭と同じ）。失敗しても抽選結果には関係ない
-function animateDrum(color) {
-  const tl = timeline();
+// 出口から玉が出て、受け皿ではねて止まる。止まったら、真ん中に大きく出して、はじけて当選画面へ
+function dropBall(color, M, done) {
+  const ball = $('ball');
+  $('ballc')?.setAttribute('fill', color);
+  $('bigball')?.style.setProperty('--c', color);
+  const s0 = G.outletBall(0); // 出口が左下に来たときの玉の位置
+  const s1 = G.DISH_BALL;
+  const put = (p) => {
+    const [x, y] = G.project(p);
+    ball?.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+  };
+  const t0 = performance.now();
+  const flyEnd = M.fly;
+  const bounceEnd = flyEnd + M.bounces.reduce((s, b) => s + b[1], 0);
+  let landed = false;
+  ball?.setAttribute('opacity', '1');
+  const step = (tm) => {
+    if (!ball?.isConnected || winShown) return;
+    const t = tm - t0;
+    if (t < flyEnd) {
+      // 横へは一定の速さ、たてには重力で速くなりながら落ちる。出た直前は少しだけ外へ跳ねる
+      const u = t / flyEnd;
+      const x = s0[0] + (s1[0] - s0[0]) * u;
+      const y = s0[1] + (s1[1] - s0[1]) * u * u - 10 * u * (1 - u);
+      put([x, y, s0[2] + (s1[2] - s0[2]) * u]);
+    } else if (t < bounceEnd) {
+      if (!landed) {
+        landed = true;
+        fx.drop();
+      }
+      let rest = t - flyEnd;
+      for (const [h, ms] of M.bounces) {
+        if (rest < ms) {
+          const u = rest / ms;
+          put([s1[0], s1[1] - h * 4 * u * (1 - u), s1[2]]);
+          break;
+        }
+        rest -= ms;
+      }
+    } else {
+      put(s1);
+      after(M, done);
+      return;
+    }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// 受け皿で止まったあと: 真ん中に大きく出て、はじけて、当選画面（白金祭と同じ）
+function after(M, done) {
   const at = (ms, fn) =>
     setTimeout(() => {
       try {
@@ -406,21 +389,18 @@ function animateDrum(color) {
         // 演出だけの失敗
       }
     }, ms);
-  $('ball').setAttribute('fill', color);
-  $('bigball').style.setProperty('--c', color);
-  at(tl.drop, () => $('ball').classList.add('drop'));
-  at(tl.land, fx.drop);
-  at(tl.big, () => {
+  at(M.big, () => {
     $('bigball').classList.add('show');
-    fx.roll(tl.burst - tl.big);
+    fx.roll(M.burst);
   });
-  at(tl.burst, () => {
+  at(M.big + M.burst, () => {
     $('bigball').classList.add('burst');
     fx.pop();
   });
+  setTimeout(done, M.big + M.burst + M.win);
 }
 
-// 画面をタップすると回る。ドラムのまわりを指でぐるっと1回まわしても回る（どちら向きでもよい）
+// 画面をタップすると回る。取っ手のまわりを指でぐるっと1回まわしても回る（どちら向きでもよい）
 function crank() {
   const area = document.querySelector('main');
   const sv = document.querySelector('.drum-svg');
@@ -433,11 +413,12 @@ function crank() {
   let sx = 0;
   let sy = 0;
   let moved = 0;
+  const [vx, vy, vw, vh] = G.VIEWBOX;
   const polar = (e) => {
     const r = sv.getBoundingClientRect();
-    const dx = e.clientX - (r.left + (r.width * (CX - VB[0])) / VB[2]);
-    const dy = e.clientY - (r.top + (r.height * (CY - VB[1])) / VB[3]);
-    return { a: (Math.atan2(dy, dx) * 180) / Math.PI, d: Math.hypot(dx, dy), min: r.width * 0.12 };
+    const dx = e.clientX - (r.left + (r.width * (G.AXLE[0] - vx)) / vw);
+    const dy = e.clientY - (r.top + (r.height * (G.AXLE[1] - vy)) / vh);
+    return { a: (Math.atan2(dy, dx) * 180) / Math.PI, d: Math.hypot(dx, dy), min: r.width * 0.08 };
   };
   const reset = () => {
     pid = null;
@@ -489,9 +470,10 @@ function crank() {
     const prog = Math.abs(net) / 360;
     setHint(prog < 0.6 ? HINT_TURN[0] : HINT_TURN[1]);
     if (prog >= 1) {
+      // 1回転したら抽選。回していた勢いのまま、出口が下に来たところで玉が出る
       pid = null;
       $('stage').classList.remove('turning');
-      startDraw(Math.abs(vel) > 0.1 ? vel : Math.sign(net));
+      startDraw({ dir: Math.sign(net) || 1, w0: Math.abs(vel), minTurn: 30 });
     }
   };
   area.onpointerup = (e) => {
@@ -499,8 +481,8 @@ function crank() {
     if (e.pointerId !== pid) return;
     const tap = moved < 12;
     reset();
-    // 指をほとんど動かさずに離したら「タップ」として回す
-    if (tap) startDraw(1.2);
+    // 指をほとんど動かさずに離したら「タップ」として、止まった状態から回し始める
+    if (tap) startDraw({ dir: 1, w0: 0, minTurn: 300 });
   };
   area.onpointercancel = (e) => {
     if (e.pointerId === pid) reset();
